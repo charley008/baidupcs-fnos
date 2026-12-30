@@ -1,3 +1,5 @@
+> 本文记录早期独立端口方案。当前版本已接入飞牛统一网关，无需额外开放端口。安装请参阅 [项目首页](../README.md)。
+
 # BaiduPCS-Rust 封装为飞牛 fnOS FPK 应用 — 可行性分析报告
 
 - 分析对象：https://github.com/komorebiCarry/BaiduPCS-Rust （Apache-2.0，v2.4.1，最后提交 2026-11-10）

@@ -69,6 +69,6 @@ jobs:
             --target "$GITHUB_SHA" --title "BaiduPCS for fnOS $tag" \
             --notes "同步 [BaiduPCS-Rust $tag](https://github.com/komorebiCarry/BaiduPCS-Rust/releases/tag/$tag)。
 
-          适用于飞牛 fnOS x86_64。下载附件 ${files[0]} 后在应用中心手动安装。此包未签名，供测试使用。升级前请备份应用数据。校验值见 SHA256SUMS。
+          适用于支持统一网关的飞牛 fnOS x86_64。请以飞牛管理员身份从桌面打开，无需额外开放端口。下载附件 ${files[0]} 后在应用中心手动安装。此包未签名，供测试使用。升级前请备份应用数据。校验值见 SHA256SUMS。
 
           [构建记录]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"

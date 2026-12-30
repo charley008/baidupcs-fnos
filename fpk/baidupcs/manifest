@@ -1,7 +1,7 @@
 appname                    = baidupcs
 version                    = 2.5.1
 display_name               = 百度网盘 BaiduPCS
-desc                       = 基于 Rust + Vue 3 的百度网盘第三方客户端，为飞牛 fnOS 打包。<br>支持多账号、多线程并发下载、断点续传、文件夹/批量下载、上传与秒传、转存、分享同步、离线下载、自动备份与客户端侧加密。<br>打开桌面图标即可使用完整 Web 界面，无需另外部署 Docker。
+desc                       = 基于 Rust + Vue 3 的百度网盘第三方客户端，为飞牛 fnOS 打包。<br>支持多账号、多线程并发下载、断点续传、文件夹/批量下载、上传与秒传、转存、分享同步、离线下载、自动备份与客户端侧加密。<br>通过飞牛统一网关访问，复用桌面地址和端口，无需额外开放端口或部署 Docker。请使用飞牛管理员账号打开套件。
 source                     = thirdparty
 platform                   = x86
 developer                  = charley008
@@ -15,4 +15,4 @@ desktop_uidir              = ui
 desktop_applaunchname      = baidupcs.main
 ctl_stop                   = true
 disable_authorization_path = false
-changelog                  = 2.5.1 统一网关测试版，仅飞牛管理员可访问，无需单独开放端口。同步 BaiduPCS-Rust v2.5.1，采用上游扫码登录修复。上传页支持控制自动备份，文件列表新增地址栏同步和底部状态栏，修复自动备份与加密上传问题。
+changelog                  = 2.5.1 接入飞牛统一网关，仅飞牛管理员可访问，无需单独开放端口。同步 BaiduPCS-Rust v2.5.1，采用上游扫码登录修复。上传页支持控制自动备份，文件列表新增地址栏同步和底部状态栏，修复自动备份与加密上传问题。

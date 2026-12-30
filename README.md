@@ -1,19 +1,20 @@
 # 百度网盘 BaiduPCS for 飞牛 fnOS
 
-把 [BaiduPCS-Rust](https://github.com/komorebiCarry/BaiduPCS-Rust) `v2.5.1` 打包成飞牛 fnOS 的原生应用包（`.fpk`）。
-这是统一网关测试分支。运行时使用 Rust 后端和 Go 代理，无需额外安装 Docker、Go 或 Python。
+[BaiduPCS-Rust](https://github.com/komorebiCarry/BaiduPCS-Rust) 的飞牛 fnOS 原生套件，适用于支持统一网关的 x86_64 设备。无需部署 Docker。
 
-- 内置 BaiduPCS-Rust `2.5.1`（Rust + Vue 3，axum 后端，前端整包内嵌）
-- 飞牛统一网关负责桌面会话和 HTTPS，入口为 `/app/baidupcs/`
-- 支持多账号、多线程并发下载、断点续传、文件夹与批量下载、上传与秒传、转存、分享同步、离线下载、自动备份、客户端侧加密
-- 前端、API、WebSocket 和播放链接都使用飞牛桌面的域名和端口
-- 下载文件属主 = 你选择的飞牛用户，文件管理里可正常改名、移动、删除
-- 安装向导强制设置下载目录，可选运行身份
-- 卸载时可选择 **保留** 或 **彻底清理** 配置
+**直接从飞牛桌面打开，无需额外开放端口。** 网页、API、实时进度和文件预览都通过飞牛统一网关访问。使用内网地址或动态域名登录飞牛后，点击「百度网盘」即可使用。
+
+[下载最新安装包](https://github.com/charley008/baidupcs-fnos/releases/latest) · [安装和使用说明](fpk/baidupcs/USAGE.md)
+
+## 主要功能
+
+- 支持多账号、多线程下载、断点续传、文件夹与批量下载、上传与秒传、转存、分享同步、离线下载、自动备份和客户端侧加密。
+- 下载文件归所选的飞牛运行用户所有，可在文件管理中操作。
+- 卸载时可选择保留或清理配置。
 
 ## 安装
 
-1. 在 [GitHub Actions](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml?query=branch%3Agateway) 的 `gateway` 分支下载成功构建的压缩包，解压得到 FPK 和 SHA256SUMS。该包未签名，与旧包版本号相同。请先备份数据，在支持统一网关的测试机上安装。
+1. 从 [Releases](https://github.com/charley008/baidupcs-fnos/releases/latest) 下载以 `.fpk` 结尾的安装包，可用 `SHA256SUMS` 校验。当前安装包未签名，升级前请备份应用数据。
 2. 飞牛「应用中心 → 手动安装」，上传该文件
 3. 按向导填写：
 
@@ -61,14 +62,14 @@
 
 ### GitHub Actions
 
-在 [Build fnOS FPK](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml) 点击 **Run workflow**，选择 `gateway`。工作流使用 fnpack 1.3.4 的 `--nosign` 模式构建测试包。从 `main` 构建成功后自动发布 FPK 和 SHA-256 校验文件到 Releases。已发布的版本不会覆盖，其他分支只生成 Actions 构建产物。
+在 [Build fnOS FPK](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml) 点击 **Run workflow**，选择 `main`。工作流使用 fnpack 1.3.4 的 `--nosign` 模式构建测试包。从 `main` 构建成功后自动发布 FPK 和 SHA-256 校验文件到 Releases。已发布的版本不会覆盖，其他分支只生成 Actions 构建产物。
 
 ### 本地构建
 
 需要一台能跑 Docker 的 x86_64 Linux（开发机或飞牛设备均可）、Python 3 和 fnpack。
 
 ```bash
-git clone -b gateway https://github.com/charley008/baidupcs-fnos.git
+git clone https://github.com/charley008/baidupcs-fnos.git
 cd baidupcs-fnos
 FPK_NOSIGN=1 bash build.sh # 未签名测试包，产物在 build/baidupcs_<version>_x86.fpk
 bash build.sh              # 使用 fnpack 已导入的开发者证书签名
@@ -89,7 +90,7 @@ fpk/baidupcs/            应用包源目录
 assets/icon/             桌面图标（官方云标合成）
 assets/icon-neutral/     备用中性图标
 assets/vite.svg          浏览器标签页图标
-docs/REPORT.md           可行性分析与实现记录
+docs/REPORT.md           早期独立端口方案的历史记录
 build.sh                 一键构建
 ```
 
