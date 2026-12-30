@@ -15,27 +15,25 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 UPSTREAM_REPO="https://github.com/komorebiCarry/BaiduPCS-Rust.git"
-UPSTREAM_REF="${UPSTREAM_REF:-v2.4.2}"          # 固定上游版本，保证可复现
-SRC="${ROOT}/.build/upstream"
 PKG="${ROOT}/fpk/baidupcs"
 OUT="${ROOT}/build"
 APPNAME="$(sed -n 's/^appname *= *//p' "${PKG}/manifest" | tr -d ' \r')"
 VERSION="$(sed -n 's/^version *= *//p' "${PKG}/manifest" | tr -d ' \r')"
 
+UPSTREAM_REF="v${VERSION%-*}"
+SRC="${ROOT}/.build/upstream-${UPSTREAM_REF}"
+
 mkdir -p "${ROOT}/.build" "${OUT}"
 
 echo "==> 1/5 准备上游源码 (${UPSTREAM_REF})"
-if [ ! -d "${SRC}/backend" ]; then
-    rm -rf "${SRC}"
+if [ ! -d "${SRC}/.git" ]; then
     git clone --depth 1 --branch "${UPSTREAM_REF}" "${UPSTREAM_REPO}" "${SRC}"
 fi
-
-echo "==> 2/5 给上游打补丁（登录客户端超时）"
-if ! command -v python3 >/dev/null 2>&1; then
-    echo "需要 python3 来应用补丁" >&2
+if [ "$(git -C "${SRC}" rev-parse HEAD)" != "$(git -C "${SRC}" rev-parse "refs/tags/${UPSTREAM_REF}^{commit}")" ] ||
+   ! git -C "${SRC}" diff --quiet HEAD --; then
+    echo "缓存源码与 ${UPSTREAM_REF} 不一致，请移走 ${SRC} 后重试" >&2
     exit 1
 fi
-python3 "${ROOT}/tools/patch_upstream.py" "${SRC}"
 
 echo "==> 2/5 构建前端"
 if command -v npm >/dev/null 2>&1 && command -v node >/dev/null 2>&1; then
@@ -51,22 +49,12 @@ cp -r "${SRC}/frontend/dist" "${PKG}/app/bin/frontend/dist"
 cp "${ROOT}/assets/vite.svg" "${PKG}/app/bin/frontend/dist/vite.svg"
 
 echo "==> 3/5 构建 Rust 后端（容器内）"
-rm -rf "${ROOT}/.build/ctx"
-mkdir -p "${ROOT}/.build/ctx"
-cp -r "${SRC}/backend" "${ROOT}/.build/ctx/backend"
-rm -rf "${ROOT}/.build/ctx/backend/target" "${ROOT}/.build/ctx/backend/rust-toolchain.toml"
-cat > "${ROOT}/.build/ctx/Dockerfile" <<'EOF'
-FROM rust:1.87-slim
-WORKDIR /src
-COPY backend/Cargo.toml backend/Cargo.lock ./
-RUN mkdir -p src && echo 'fn main(){}' > src/main.rs && CARGO_BUILD_JOBS=8 cargo build --release || true
-COPY backend/ ./
-RUN CARGO_BUILD_JOBS=8 cargo build --release
-EOF
-docker build -f "${ROOT}/.build/ctx/Dockerfile" -t baidupcs-build:latest "${ROOT}/.build/ctx"
-cid="$(docker create baidupcs-build:latest)"
-docker cp "${cid}:/src/target/release/baidu-netdisk-rust" "${PKG}/app/bin/baidu-netdisk-rust"
-docker rm "$cid" >/dev/null
+docker run --rm -v "${SRC}/backend:/src:ro" -w /src \
+    -e CARGO_TARGET_DIR=/target -v baidupcs-target:/target \
+    -v baidupcs-registry:/usr/local/cargo/registry rust:1.87-slim \
+    sh -ec 'cargo +1.87.0 build --locked --release -j 8 >&2 && cat /target/release/baidu-netdisk-rust' \
+    > "${PKG}/app/bin/baidu-netdisk-rust.tmp"
+mv "${PKG}/app/bin/baidu-netdisk-rust.tmp" "${PKG}/app/bin/baidu-netdisk-rust"
 chmod 755 "${PKG}/app/bin/baidu-netdisk-rust"
 
 echo "==> 4/5 组装应用目录"
@@ -81,7 +69,11 @@ cp "${ROOT}/LICENSE" "${PKG}/LICENSE"
 chmod +x "${PKG}"/cmd/* "${PKG}/app/bin/baidu-netdisk-rust"
 
 echo "==> 5/5 打包"
-( cd "${PKG}" && fnpack build )
+pack_args=()
+if [ "${FPK_NOSIGN:-0}" = 1 ]; then
+    pack_args+=(--nosign)
+fi
+( cd "${PKG}" && fnpack build "${pack_args[@]}" )
 mv -f "${PKG}/${APPNAME}.fpk" "${OUT}/${APPNAME}_${VERSION}_x86.fpk"
 ls -lh "${OUT}/${APPNAME}_${VERSION}_x86.fpk"
 

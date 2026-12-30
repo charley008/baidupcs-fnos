@@ -1,0 +1,38 @@
+name: Build fnOS FPK
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install fnpack
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64 -o fnpack
+          echo 'f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269  fnpack' | sha256sum -c -
+          chmod +x fnpack
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Build unsigned x86_64 package
+        run: FPK_NOSIGN=1 bash build.sh
+      - name: Calculate checksum
+        run: |
+          cd build
+          sha256sum *.fpk | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baidupcs-fnos-x86
+          path: |
+            build/*.fpk
+            build/SHA256SUMS
+          if-no-files-found: error
