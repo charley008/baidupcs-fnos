@@ -64,7 +64,7 @@ cp "${ROOT}/assets/icon/icon_64.png"  "${PKG}/app/ui/images/icon_64.png"
 cp "${ROOT}/assets/icon/icon_128.png" "${PKG}/app/ui/images/icon_128.png"
 cp "${ROOT}/assets/icon/icon_256.png" "${PKG}/app/ui/images/icon_256.png"
 cp "${ROOT}/assets/icon/ICON.PNG"     "${PKG}/ICON.PNG"
-cp "${ROOT}/assets/icon/ICON_256.PNG" "${PKG}/ICON_256.PNG"
+cp "${ROOT}/assets/icon/icon_256.png" "${PKG}/ICON_256.PNG"
 cp "${ROOT}/LICENSE" "${PKG}/LICENSE"
 chmod +x "${PKG}"/cmd/* "${PKG}/app/bin/baidu-netdisk-rust"
 
