@@ -1,10 +1,10 @@
 # 百度网盘 BaiduPCS for 飞牛 fnOS
 
-把 [BaiduPCS-Rust](https://github.com/komorebiCarry/BaiduPCS-Rust) `v2.4.2` 打包成飞牛 fnOS 的原生应用包（`.fpk`）。
+把 [BaiduPCS-Rust](https://github.com/komorebiCarry/BaiduPCS-Rust) `v2.5.1` 打包成飞牛 fnOS 的原生应用包（`.fpk`）。
 **纯 Native，不用 Docker**：单个 Rust 二进制 + 内嵌 Web UI，装完点桌面图标就能用。
 
-- 内置 BaiduPCS-Rust `2.4.2`（Rust + Vue 3，axum 后端，前端整包内嵌）
-- 二进制只依赖 `libc / libm / libgcc_s`，不需要 Node / Python / Java 运行时
+- 内置 BaiduPCS-Rust `2.5.1`（Rust + Vue 3，axum 后端，前端整包内嵌）
+- 二进制只依赖 `libc / libm / libgcc_s`，HTTP/HTTPS 自适应隧道使用飞牛上的 Python 3
 - 支持多账号、多线程并发下载、断点续传、文件夹与批量下载、上传与秒传、转存、分享同步、离线下载、自动备份、客户端侧加密
 - **同一端口同时支持 http 与 https**：内网 http 桌面、外网 https 桌面都能打开（复用飞牛已有证书）
 - 下载文件属主 = 你选择的飞牛用户，文件管理里可正常改名、移动、删除
@@ -13,7 +13,7 @@
 
 ## 安装
 
-1. 到 [Releases](../../releases) 下载 `baidupcs_<version>_x86.fpk`
+1. 在 [GitHub Actions](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml) 中打开成功的构建，登录 GitHub 后下载 `baidupcs-fnos-x86`，解压得到 `baidupcs_2.5.1-1_x86.fpk` 和校验文件 `SHA256SUMS`。此包未签名，供本地测试。升级前请备份应用数据。
 2. 飞牛「应用中心 → 手动安装」，上传该文件
 3. 按向导填写：
 
@@ -59,17 +59,23 @@
 
 ## 构建
 
+### GitHub Actions
+
+在 [Build fnOS FPK](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml) 点击 **Run workflow**，选择 `main`。工作流使用 fnpack 1.3.4 的 `--nosign` 模式，仅生成测试包和 SHA-256 校验文件，不发布 Release。
+
+### 本地构建
+
 需要一台能跑 Docker 的 x86_64 Linux（开发机或飞牛设备均可）+ `fnpack`。
 
 ```bash
-git clone https://github.com/vinson023/baidupcs-fnos.git
+git clone https://github.com/charley008/baidupcs-fnos.git
 cd baidupcs-fnos
-bash build.sh              # 产物在 build/baidupcs_<version>_x86.fpk
-bash build.sh --install    # 构建并安装到本机应用中心（仅飞牛上可用）
+FPK_NOSIGN=1 bash build.sh # 未签名测试包，产物在 build/baidupcs_<version>_x86.fpk
+bash build.sh              # 使用 fnpack 已导入的开发者证书签名
 ```
 
 脚本会：克隆上游指定 tag → 构建前端 → 在 `rust:1.87-slim` 容器里编译后端 → 组装应用目录 → `fnpack build`。
-上游版本通过 `UPSTREAM_REF=v2.4.2 bash build.sh` 指定。
+上游标签由 `fpk/baidupcs/manifest` 的版本号推导。例如 `2.5.1-1` 对应 `v2.5.1`，末尾的 `-1` 是飞牛打包修订号。各版本使用独立的源码缓存。
 
 仓库结构：
 
@@ -87,23 +93,9 @@ docs/REPORT.md           可行性分析与实现记录
 build.sh                 一键构建
 ```
 
-## 本地补丁（`tools/patch_upstream.py`）
+## 上游同步
 
-上游有一个扫码体验问题，本仓库在构建时打了最小补丁，不改业务逻辑：
-
-- 百度的扫码状态接口 `/channel/unicast` 是**长轮询**：没有事件时会把请求挂住约 30 秒；
-- 前端每 3 秒查一次，于是首次打开页面时会叠出多个 30 秒长轮询，界面长时间停在"等待扫码"，
-  用户表现为「首次扫码没反应，刷新一次二维码才好」；
-- 先用「短超时」试过，结果更糟：**提前中断长轮询会丢掉扫码事件**，表现为「首次扫码无反应」，
-  而且会把「确认登录 + 会话预热」一起切断；
-- 最终方案是**按 sign 单飞**：同一个二维码只允许一个请求真正请求百度，其余立即返回「等待中」，
-  长轮询完整跑完（约 30s）不被打断；换了新二维码（sign 不同）立刻放行，刷新不会被旧请求挡住；
-- 另加 60 秒看门狗，只防止病态卡死；
-- 同时给登录客户端补上 `connect_timeout(10s) / timeout(30s)`，避免一次网络抖动拖死整个流程
-  （下载/上传客户端不加总超时，否则会掐断大文件传输）。
-
-`build.sh` 会在克隆上游后自动执行该脚本；脚本是幂等的，上游若已修复会直接报错提醒人工核对。
-补丁独立成脚本，便于向上游提交 PR。
+直接构建 [BaiduPCS-Rust v2.5.1](https://github.com/komorebiCarry/BaiduPCS-Rust/releases/tag/v2.5.1) 的前后端源码。上游已实现按二维码串行轮询、超时控制和登录结果缓存，原有登录补丁已移除，Cookie 登录也沿用上游实现。
 
 ## 实现要点
 
@@ -125,7 +117,7 @@ build.sh                 一键构建
 
 - 上游项目与全部业务代码：[komorebiCarry/BaiduPCS-Rust](https://github.com/komorebiCarry/BaiduPCS-Rust)，Apache-2.0
 - 本仓库仅包含飞牛 fnOS 的封装（生命周期脚本、向导、图标、构建脚本），同样以 Apache-2.0 发布，见 [LICENSE](LICENSE)
-- fnOS 封装、打包与维护：vinson023
+- 原始 fnOS 封装：[vinson023](https://github.com/vinson023/baidupcs-fnos)，当前维护：[charley008](https://github.com/charley008/baidupcs-fnos)
 
 ## 免责声明
 
