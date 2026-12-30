@@ -1,5 +1,5 @@
 appname                    = baidupcs
-version                    = 2.5.1-1
+version                    = 2.5.1
 display_name               = 百度网盘 BaiduPCS
 desc                       = 基于 Rust + Vue 3 的百度网盘第三方客户端，为飞牛 fnOS 打包。<br>支持多账号、多线程并发下载、断点续传、文件夹/批量下载、上传与秒传、转存、分享同步、离线下载、自动备份与客户端侧加密。<br>打开桌面图标即可使用完整 Web 界面，无需另外部署 Docker。
 source                     = thirdparty
@@ -17,4 +17,4 @@ service_port               = 18888
 checkport                  = false
 ctl_stop                   = true
 disable_authorization_path = false
-changelog                  = 2.5.1-1 同步 BaiduPCS-Rust v2.5.1，采用上游扫码登录修复。上传页支持控制自动备份，文件列表新增地址栏同步和底部状态栏，修复自动备份与加密上传问题。
+changelog                  = 2.5.1 同步 BaiduPCS-Rust v2.5.1，采用上游扫码登录修复。上传页支持控制自动备份，文件列表新增地址栏同步和底部状态栏，修复自动备份与加密上传问题。

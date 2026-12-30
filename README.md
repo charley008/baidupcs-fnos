@@ -13,7 +13,7 @@
 
 ## 安装
 
-1. 在 [GitHub Actions](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml) 中打开成功的构建，登录 GitHub 后下载 `baidupcs-fnos-x86`，解压得到 `baidupcs_2.5.1-1_x86.fpk` 和校验文件 `SHA256SUMS`。此包未签名，供本地测试。升级前请备份应用数据。
+1. 从 [Releases](https://github.com/charley008/baidupcs-fnos/releases/latest) 下载 `baidupcs_2.5.1_x86.fpk`，可使用附件 `SHA256SUMS` 核对文件。此包未签名，供本地测试。升级前请备份应用数据。
 2. 飞牛「应用中心 → 手动安装」，上传该文件
 3. 按向导填写：
 
@@ -61,7 +61,7 @@
 
 ### GitHub Actions
 
-在 [Build fnOS FPK](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml) 点击 **Run workflow**，选择 `main`。工作流使用 fnpack 1.3.4 的 `--nosign` 模式，仅生成测试包和 SHA-256 校验文件，不发布 Release。
+在 [Build fnOS FPK](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml) 点击 **Run workflow**，选择 `main`。工作流使用 fnpack 1.3.4 的 `--nosign` 模式构建测试包。从 `main` 构建成功后自动发布 FPK 和 SHA-256 校验文件到 Releases。已发布的版本不会覆盖，其他分支只生成 Actions 构建产物。
 
 ### 本地构建
 
@@ -75,7 +75,7 @@ bash build.sh              # 使用 fnpack 已导入的开发者证书签名
 ```
 
 脚本会：克隆上游指定 tag → 构建前端 → 在 `rust:1.87-slim` 容器里编译后端 → 组装应用目录 → `fnpack build`。
-上游标签由 `fpk/baidupcs/manifest` 的版本号推导。例如 `2.5.1-1` 对应 `v2.5.1`，末尾的 `-1` 是飞牛打包修订号。各版本使用独立的源码缓存。
+`fpk/baidupcs/manifest` 的版本与上游保持一致。例如 `2.5.1` 对应上游标签和本仓库发布标签 `v2.5.1`。各版本使用独立的源码缓存。
 
 仓库结构：
 

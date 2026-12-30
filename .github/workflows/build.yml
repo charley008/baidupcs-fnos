@@ -36,3 +36,34 @@ jobs:
             build/*.fpk
             build/SHA256SUMS
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: baidupcs-fnos-x86
+      - name: Publish fnOS package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS
+          files=(baidupcs_*_x86.fpk)
+          [[ ${#files[@]} == 1 && ${files[0]} =~ ^baidupcs_([0-9]+\.[0-9]+\.[0-9]+)_x86\.fpk$ ]]
+          tag="v${BASH_REMATCH[1]}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Keeping existing assets."
+            exit 0
+          fi
+          gh release create "$tag" "${files[0]}" SHA256SUMS \
+            --target "$GITHUB_SHA" --title "BaiduPCS for fnOS $tag" \
+            --notes "同步 [BaiduPCS-Rust $tag](https://github.com/komorebiCarry/BaiduPCS-Rust/releases/tag/$tag)。
+
+          适用于飞牛 fnOS x86_64。下载附件 ${files[0]} 后在应用中心手动安装。此包未签名，供测试使用。升级前请备份应用数据。校验值见 SHA256SUMS。
+
+          [构建记录]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"

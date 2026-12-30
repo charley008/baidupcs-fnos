@@ -20,7 +20,7 @@ OUT="${ROOT}/build"
 APPNAME="$(sed -n 's/^appname *= *//p' "${PKG}/manifest" | tr -d ' \r')"
 VERSION="$(sed -n 's/^version *= *//p' "${PKG}/manifest" | tr -d ' \r')"
 
-UPSTREAM_REF="v${VERSION%-*}"
+UPSTREAM_REF="v${VERSION}"
 SRC="${ROOT}/.build/upstream-${UPSTREAM_REF}"
 
 mkdir -p "${ROOT}/.build" "${OUT}"
