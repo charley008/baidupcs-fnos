@@ -11,6 +11,7 @@
 baidupcs/
 ├── app/
 │   ├── bin/baidu-netdisk-rust          # Rust 后端（x86_64，动态链接 glibc）
+│   ├── bin/baidupcs-gateway           # 统一网关适配器（app.sock）
 │   ├── bin/frontend/dist/              # 前端构建产物（由 exe_dir 探测命中）
 │   └── ui/{config,images}              # 桌面入口与图标
 ├── cmd/{main,install_*,upgrade_*,...}  # 生命周期脚本（逻辑集中在 cmd/main）

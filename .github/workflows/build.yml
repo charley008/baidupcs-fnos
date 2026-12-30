@@ -25,6 +25,11 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Build unsigned x86_64 package
         run: FPK_NOSIGN=1 bash build.sh
+      - name: Verify gateway, API, WebSocket and listeners
+        run: |
+          docker run --rm --init --network none \
+            -v "$PWD/build:/packages:ro" -v "$PWD/tools:/tests:ro" \
+            python:3.12-slim-bookworm bash -ec 'bash /tests/test_package.sh /packages/*.fpk'
       - name: Calculate checksum
         run: |
           cd build

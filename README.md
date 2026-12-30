@@ -1,19 +1,19 @@
 # 百度网盘 BaiduPCS for 飞牛 fnOS
 
 把 [BaiduPCS-Rust](https://github.com/komorebiCarry/BaiduPCS-Rust) `v2.5.1` 打包成飞牛 fnOS 的原生应用包（`.fpk`）。
-**纯 Native，不用 Docker**：单个 Rust 二进制 + 内嵌 Web UI，装完点桌面图标就能用。
+这是统一网关测试分支。运行时使用 Rust 后端和 Go 代理，无需额外安装 Docker、Go 或 Python。
 
 - 内置 BaiduPCS-Rust `2.5.1`（Rust + Vue 3，axum 后端，前端整包内嵌）
-- 二进制只依赖 `libc / libm / libgcc_s`，HTTP/HTTPS 自适应隧道使用飞牛上的 Python 3
+- 飞牛统一网关负责桌面会话和 HTTPS，入口为 `/app/baidupcs/`
 - 支持多账号、多线程并发下载、断点续传、文件夹与批量下载、上传与秒传、转存、分享同步、离线下载、自动备份、客户端侧加密
-- **同一端口同时支持 http 与 https**：内网 http 桌面、外网 https 桌面都能打开（复用飞牛已有证书）
+- 前端、API、WebSocket 和播放链接都使用飞牛桌面的域名和端口
 - 下载文件属主 = 你选择的飞牛用户，文件管理里可正常改名、移动、删除
 - 安装向导强制设置下载目录，可选运行身份
 - 卸载时可选择 **保留** 或 **彻底清理** 配置
 
 ## 安装
 
-1. 从 [Releases](https://github.com/charley008/baidupcs-fnos/releases/latest) 下载 `baidupcs_2.5.1_x86.fpk`，可使用附件 `SHA256SUMS` 核对文件。此包未签名，供本地测试。升级前请备份应用数据。
+1. 在 [GitHub Actions](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml?query=branch%3Agateway) 的 `gateway` 分支下载成功构建的压缩包，解压得到 FPK 和 SHA256SUMS。该包未签名，与旧包版本号相同。请先备份数据，在支持统一网关的测试机上安装。
 2. 飞牛「应用中心 → 手动安装」，上传该文件
 3. 按向导填写：
 
@@ -22,10 +22,10 @@
 | 下载目录 | 空（**必填**） | 绝对路径，如 `/vol1/1000/Downloads`；不存在会自动创建。建议新建一个专用目录 |
 | 运行用户 | `admin` | 服务以该用户运行，决定下载文件的属主与可写范围 |
 
-4. 装完点桌面图标打开，地址形如 `http://<飞牛地址>:18888`
+4. 以飞牛管理员登录桌面，打开百度网盘。示例地址为 `https://飞牛域名:5667/app/baidupcs/`。
 
-> **端口固定为 18888**：飞牛在安装时就把入口地址写进桌面图标，`${wizard_port}` 不会被替换，
-> 所以端口是构建期常量。需要别的端口请自行构建（改 `manifest` 与 `app/ui/config` 后 `bash build.sh`）。
+> 仅允许飞牛管理员访问。所有管理员共享套件内的网盘账号和文件权限，建议同时启用应用内 Web 访问密码。
+
 
 ## 使用要点
 
@@ -61,14 +61,14 @@
 
 ### GitHub Actions
 
-在 [Build fnOS FPK](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml) 点击 **Run workflow**，选择 `main`。工作流使用 fnpack 1.3.4 的 `--nosign` 模式构建测试包。从 `main` 构建成功后自动发布 FPK 和 SHA-256 校验文件到 Releases。已发布的版本不会覆盖，其他分支只生成 Actions 构建产物。
+在 [Build fnOS FPK](https://github.com/charley008/baidupcs-fnos/actions/workflows/build.yml) 点击 **Run workflow**，选择 `gateway`。工作流使用 fnpack 1.3.4 的 `--nosign` 模式构建测试包。从 `main` 构建成功后自动发布 FPK 和 SHA-256 校验文件到 Releases。已发布的版本不会覆盖，其他分支只生成 Actions 构建产物。
 
 ### 本地构建
 
-需要一台能跑 Docker 的 x86_64 Linux（开发机或飞牛设备均可）+ `fnpack`。
+需要一台能跑 Docker 的 x86_64 Linux（开发机或飞牛设备均可）、Python 3 和 fnpack。
 
 ```bash
-git clone https://github.com/charley008/baidupcs-fnos.git
+git clone -b gateway https://github.com/charley008/baidupcs-fnos.git
 cd baidupcs-fnos
 FPK_NOSIGN=1 bash build.sh # 未签名测试包，产物在 build/baidupcs_<version>_x86.fpk
 bash build.sh              # 使用 fnpack 已导入的开发者证书签名
@@ -81,7 +81,7 @@ bash build.sh              # 使用 fnpack 已导入的开发者证书签名
 
 ```
 fpk/baidupcs/            应用包源目录
-├── manifest             应用元数据（版本、作者、端口、依赖）
+├── manifest             应用元数据（版本、作者、依赖）
 ├── cmd/                 生命周期脚本（逻辑集中在 cmd/main）
 ├── config/              privilege（运行身份）、resource（共享目录）
 ├── wizard/              install / config / uninstall 表单
@@ -95,7 +95,7 @@ build.sh                 一键构建
 
 ## 上游同步
 
-直接构建 [BaiduPCS-Rust v2.5.1](https://github.com/komorebiCarry/BaiduPCS-Rust/releases/tag/v2.5.1) 的前后端源码。上游已实现按二维码串行轮询、超时控制和登录结果缓存，原有登录补丁已移除，Cookie 登录也沿用上游实现。
+构建脚本在临时目录中运行 `tools/patch_upstream.py`，为 Vite、登录跳转、API、WebSocket 和播放票据添加路径前缀。上游 Rust 源码保持不变。
 
 ## 实现要点
 
@@ -108,10 +108,9 @@ build.sh                 一键构建
 ## 已知限制
 
 - **仅 x86_64**。ARM 设备需要另出 `platform=arm` 包并交叉编译。
-- **外网需要转发端口**。应用在 18888 上做 HTTP/HTTPS 自适应，所以内网与外网都能打开，
-  但要在路由器把 **TCP 18888** 转发到这台飞牛；只映射主站端口会导致图标空白。
-- **端口不可改**（原因见上）。
-- 端口入口不经过飞牛登录态校验，同网段可直接访问界面；需要防护请在应用「设置」里开启 Web 访问密码。
+- 飞牛通过 [统一网关](https://developer.fnnas.com/docs/core-concepts/gateway-registration/) 将请求交给 `${TRIM_APPDEST}/app.sock`。Go 代理校验管理员标头并去掉路径前缀，转发到 `127.0.0.1:18889`。后端只监听回环地址，请勿对外转发。
+- 播放链接需要飞牛会话，外部播放器可能无法直接打开。
+- 如果出现 403，请确认登录的是管理员账号。若入口无法打开，请检查应用日志、Socket 和系统对统一网关的支持。
 
 ## 归属与许可
 
